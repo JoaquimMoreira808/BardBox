@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bard Box</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #121112;
+            margin: 0;
+            color: #ffe3ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px #080708;
+            transition: opacity 0.3s ease;
+        }
+        #search, #music-search {
+            width: 80%;
+            padding: 10px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 25px;
+            outline: none;
+            margin-bottom: 20px;
+            background: #080708;
+            color: #ffe3ff;
+            box-shadow: 0 4px 6px #080708;
+            transition: opacity 0.3s ease;
+            text-align: center;
+        }
+        #progress-bar {
+            width: 80%;
+            height: 10px;
+            margin-bottom: 20px;
+            appearance: none;
+            background: #080708;
+            border-radius: 5px;
+            transition: opacity 0.3s ease;
+        }
+        #progress-bar::-webkit-progress-bar {
+            background: #080708;
+            border-radius: 5px;
+        }
+        #progress-bar::-webkit-progress-value {
+            background: #42f5aa;
+            border-radius: 5px;
+        }
+        #volume-slider {
+            width: 80%;
+            height: 10px;
+            margin-bottom: 20px;
+            appearance: none;
+            background: linear-gradient(to right, #42f5aa 0%, #42f5aa var(--fill-percent), #080708 var(--fill-percent), #080708 100%);
+            border-radius: 5px;
+            outline: none;
+            transition: opacity 0.3s ease;
+        }
+        #volume-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #42f5aa;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        #volume-slider::-webkit-slider-track {
+            background: transparent;
+            height: 10px;
+            border-radius: 5px;
+        }
+        #volume-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #42f5aa;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        #volume-slider::-moz-range-track {
+            background: transparent;
+            height: 10px;
+            border-radius: 5px;
+            border: none;
+        }
+        #sound-list {
+            width: calc(100% + 4px);
+            margin-left: -2px;
+            max-height: 400px;
+            overflow-x: visible;
+            overflow-y: auto;
+            transition: opacity 0.3s ease;
+        }
+        #sound-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #sound-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #sound-list::-webkit-scrollbar-thumb {
+            background: rgba(66, 245, 170, 0.3);
+            border-radius: 4px;
+        }
+
+        #sound-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(66, 245, 170, 0.5);
+        }
+        .sound-item {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 5px 0;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        
+        .sound-item.enter {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .sound-item.exit {
+            opacity: 0;
+            transform: scale(0.8);
+        }
+        
+        .sound-button {
+            width: 80%;
+            padding: 15px;
+            background: #42f5aa;
+            border: none;
+            border-radius: 10px;
+            color: #080708;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.3s ease;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .edit-btn, .delete-btn {
+            width: 35px;
+            height: 35px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+            background: transparent;
+            color: #080708;
+        }
+
+        .edit-btn:hover, .delete-btn:hover {
+            background: rgba(0,0,0,0.1);
+        }
+        .sound-button.active::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            border-radius: 12px;
+            background: linear-gradient(90deg, transparent, #36ffe1, transparent);
+            background-size: 200% 100%;
+            animation: flow 2s linear infinite;
+            z-index: -1;
+        }
+
+        /* Music Cards */
+        .music-card {
+            background: #080708;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease;
+        }
+
+        .music-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .music-title {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            color: #42f5aa;
+        }
+
+        .music-url {
+            font-size: 0.9em;
+            color: #ffe3ff;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+
+        .music-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .play-btn, .edit-music-btn, .delete-music-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+
+        .play-btn {
+            background: #42f5aa;
+            color: #080708;
+        }
+
+        .edit-music-btn {
+            background: #36ffe1;
+            color: #080708;
+        }
+
+        .delete-music-btn {
+            background: #ff6b7a;
+            color: white;
+        }
+        @keyframes flow {
+            0% { background-position: -100% 0; }
+            100% { background-position: 100% 0; }
+        }
+        .sound-button:hover {
+            background: #2dc48a;
+            transform: translateY(-2px);
+        }
+        .sound-button:active {
+            background: #1a9366;
+        }
+        .hidden {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        /* Floating Add Button */
+        #add-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: #121112;
+            border: 2px solid #080708;
+            border-radius: 50%;
+            color: #42f5aa;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+            z-index: 1000;
+        }
+
+        #add-button:hover {
+            background: #42f5aa;
+            color: #080708;
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(66, 245, 170, 0.4);
+        }
+        
+        /* Upload Modal */
+        #upload-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(8, 7, 8, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        #upload-card {
+            background: #121112;
+            border: 2px solid #42f5aa;
+            border-radius: 15px;
+            padding: 30px;
+            width: 400px;
+            max-width: 90vw;
+            text-align: center;
+            position: relative;
+        }
+        
+        #close-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #ffe3ff;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        #drop-zone {
+            border: 2px dashed #42f5aa;
+            border-radius: 10px;
+            padding: 40px 20px;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        #drop-zone.dragover {
+            background: rgba(66, 245, 170, 0.1);
+            border-color: #36ffe1;
+        }
+        
+        #file-input {
+            display: none;
+        }
+        
+        #browse-button {
+            background: #42f5aa;
+            color: #080708;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s ease;
+        }
+        
+        #browse-button:hover {
+            background: #2dc48a;
+        }
+        
+        .edit-input {
+            flex: 1;
+            padding: 15px;
+            background: #080708;
+            border: 2px solid #42f5aa;
+            border-radius: 10px;
+            color: #ffe3ff;
+            font-size: 1.1em;
+            margin-right: 10px;
+        }
+        
+        .save-btn, .cancel-btn {
+            width: 35px;
+            height: 35px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 2px;
+        }
+        
+        .save-btn {
+            background: #42f5aa;
+            color: #080708;
+        }
+        
+        .cancel-btn {
+            background: #ff6b7a;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+<div id="sound-screen" style="width: 100%; padding: 24px; display: flex; flex-direction: column; align-items: center;">
+    <h1>The Bard Box</h1>
+    <input type="text" id="search" placeholder="Search sounds...">
+    <progress id="progress-bar" value="0" max="100"></progress>
+    <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1">
+    <div id="sound-list"></div>
+
+    <!-- Floating Add Button -->
+    <button id="add-button">+</button>
+</div>
+ 
+<!-- Upload Modal -->
+<div id="upload-modal">
+    <div id="upload-card">
+        <button id="close-modal">&times;</button>
+        <h2>Adicionar Áudio</h2>
+        <div id="drop-zone">
+            <p>Arraste arquivos de áudio aqui</p>
+            <p>ou</p>
+            <button id="browse-button">Procurar Arquivos</button>
+        </div>
+        <input type="file" id="file-input" accept=".mp3,.wav,.mp4,.ogg" multiple>
+    </div>
+</div>
+
+    <script>
+        const fs = require('fs');
+        const path = require('path');
+
+        const soundsDir = path.join(__dirname, 'sounds');
+        let soundFiles = [];
+        let currentAudio = null;
+        let currentButtons = [];
+        let progressBar = document.getElementById('progress-bar');
+        let isUpdating = false;
+        let volumeSlider = document.getElementById('volume-slider');
+        volumeSlider.style.setProperty('--fill-percent', '100%');
+        volumeSlider.addEventListener('input', (e) => {
+            if (currentAudio) {
+                currentAudio.volume = e.target.value;
+            }
+            e.target.style.setProperty('--fill-percent', (e.target.value * 100) + '%');
+        });
+
+        function loadSounds() {
+            if (!fs.existsSync(soundsDir)) {
+                fs.mkdirSync(soundsDir);
+            }
+            soundFiles = fs.readdirSync(soundsDir).filter(file =>
+                ['.mp3', '.wav', '.mp4', '.ogg'].includes(path.extname(file).toLowerCase())
+            );
+            renderButtons();
+        }
+
+        function renderButtons(filter = '') {
+            const list = document.getElementById('sound-list');
+            const filtered = soundFiles.filter(file => file.toLowerCase().includes(filter.toLowerCase()));
+
+            // Remove items not in filtered
+            currentButtons = currentButtons.filter(item => {
+                if (!filtered.includes(item.file)) {
+                    item.element.classList.remove('enter');
+                    item.element.classList.add('exit');
+                    setTimeout(() => {
+                        if (item.element.parentNode) {
+                            list.removeChild(item.element);
+                        }
+                    }, 300);
+                    return false;
+                }
+                return true;
+            });
+
+            // Add new items
+            filtered.forEach(file => {
+                if (!currentButtons.some(item => item.file === file)) {
+                    const soundItem = document.createElement('div');
+                    soundItem.className = 'sound-item';
+
+                    const button = document.createElement('button');
+                    button.className = 'sound-button';
+                    button.onclick = () => playSound(file);
+
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = path.parse(file).name;
+                    textSpan.style.flexGrow = '1';
+                    textSpan.style.textAlign = 'left';
+                    button.appendChild(textSpan);
+
+                    const actionButtons = document.createElement('div');
+                    actionButtons.className = 'action-buttons';
+
+                    const editBtn = document.createElement('button');
+                    editBtn.className = 'edit-btn';
+                    editBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="m18.5 2.5 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                    editBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        editFileName(file, soundItem);
+                    };
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.className = 'delete-btn';
+                    deleteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M3 6h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 11v6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                    deleteBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        deleteFile(file);
+                    };
+
+                    actionButtons.appendChild(editBtn);
+                    actionButtons.appendChild(deleteBtn);
+                    button.appendChild(actionButtons);
+                    soundItem.appendChild(button);
+                    list.appendChild(soundItem);
+
+                    setTimeout(() => soundItem.classList.add('enter'), 10);
+                    currentButtons.push({ element: soundItem, button, file });
+                }
+            });
+        }
+
+        function editFileName(oldFile, soundItem) {
+            const button = soundItem.querySelector('.sound-button');
+            const originalContent = button.innerHTML;
+
+            const input = document.createElement('input');
+            input.className = 'edit-input';
+            input.value = path.parse(oldFile).name;
+
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'save-btn';
+            saveBtn.innerHTML = '✓';
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'cancel-btn';
+            cancelBtn.innerHTML = '✕';
+
+            const actionDiv = document.createElement('div');
+            actionDiv.className = 'action-buttons';
+            actionDiv.appendChild(saveBtn);
+            actionDiv.appendChild(cancelBtn);
+
+            button.innerHTML = '';
+            button.appendChild(input);
+            button.appendChild(actionDiv);
+            input.focus();
+
+            const save = () => {
+                const newName = input.value.trim();
+                if (newName && newName !== path.parse(oldFile).name) {
+                    const ext = path.extname(oldFile);
+                    const newFile = newName + ext;
+                    const oldPath = path.join(soundsDir, oldFile);
+                    const newPath = path.join(soundsDir, newFile);
+
+                    try {
+                        fs.renameSync(oldPath, newPath);
+                        loadSounds();
+                    } catch (err) {
+                        alert('Erro ao renomear arquivo: ' + err.message);
+                        button.innerHTML = originalContent;
+                    }
+                } else {
+                    button.innerHTML = originalContent;
+                }
+            };
+
+            const cancel = () => {
+                button.innerHTML = originalContent;
+            };
+
+            saveBtn.onclick = save;
+            cancelBtn.onclick = cancel;
+            input.onkeydown = (e) => {
+                if (e.key === 'Enter') save();
+                if (e.key === 'Escape') cancel();
+            };
+        }
+        
+        function deleteFile(file) {
+            if (confirm(`Tem certeza que deseja excluir "${file}"?`)) {
+                const filePath = path.join(soundsDir, file);
+                try {
+                    fs.unlinkSync(filePath);
+                    loadSounds();
+                } catch (err) {
+                    alert('Erro ao excluir arquivo: ' + err.message);
+                }
+            }
+        }
+        
+        function playSound(file) {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+            isUpdating = false;
+            // Remove active from all buttons
+            currentButtons.forEach(item => item.button.classList.remove('active'));
+            const filePath = path.join(soundsDir, file);
+            currentAudio = new Audio(filePath);
+            currentAudio.volume = volumeSlider.value;
+            currentAudio.addEventListener('loadedmetadata', () => {
+                document.getElementById('progress-bar').value = 0;
+                isUpdating = true;
+                updateProgress();
+            });
+            currentAudio.addEventListener('ended', () => {
+                isUpdating = false;
+                document.getElementById('progress-bar').value = 0;
+                // Remove active when ended
+                currentButtons.forEach(item => item.button.classList.remove('active'));
+            });
+            // Add active to the playing button
+            const activeItem = currentButtons.find(item => item.file === file);
+            if (activeItem) {
+                activeItem.button.classList.add('active');
+            }
+            currentAudio.play();
+        }
+        function playFirstSound() {
+            const buttons = document.querySelectorAll('.sound-button');
+            if (buttons.length > 0) {
+                buttons[0].click();
+            }
+        }
+
+        function updateProgress() {
+            if (isUpdating && currentAudio && !currentAudio.paused) {
+                const progress = (currentAudio.currentTime / currentAudio.duration) * 100;
+                progressBar.value = progress;
+                if (progress < 100) {
+                    setTimeout(updateProgress, 100);
+                }
+            }
+        }
+
+        function stopSound() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+            isUpdating = false;
+            document.getElementById('progress-bar').value = 0;
+            // Remove active from all buttons
+            currentButtons.forEach(item => item.button.classList.remove('active'));
+        }
+
+        // Modal functionality
+        const addButton = document.getElementById('add-button');
+        const uploadModal = document.getElementById('upload-modal');
+        const closeModal = document.getElementById('close-modal');
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const browseButton = document.getElementById('browse-button');
+
+        addButton.addEventListener('click', () => {
+            uploadModal.style.display = 'flex';
+        });
+
+        closeModal.addEventListener('click', () => {
+            uploadModal.style.display = 'none';
+        });
+
+        uploadModal.addEventListener('click', (e) => {
+            if (e.target === uploadModal) {
+                uploadModal.style.display = 'none';
+            }
+        });
+
+        browseButton.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Drag and drop functionality
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        function handleFiles(files) {
+            const validExtensions = ['.mp3', '.wav', '.mp4', '.ogg'];
+            
+            Array.from(files).forEach(file => {
+                const ext = path.extname(file.name).toLowerCase();
+                if (validExtensions.includes(ext)) {
+                    const destPath = path.join(soundsDir, file.name);
+                    
+                    // Copy file to sounds directory
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        fs.writeFileSync(destPath, Buffer.from(e.target.result));
+                        loadSounds(); // Reload the sound list
+                    };
+                    reader.readAsArrayBuffer(file);
+                }
+            });
+            
+            uploadModal.style.display = 'none';
+            fileInput.value = ''; // Clear input
+        }
+
+        document.getElementById('search').addEventListener('input', (e) => {
+            renderButtons(e.target.value);
+        });
+
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                playFirstSound();
+            } else if (e.key === 'd' || e.key === 'D') {
+                stopSound();
+            }
+        });
+
+        loadSounds();
+
+        // Screen switching
+        document.getElementById('go-to-screen2').addEventListener('click', () => {
+            document.getElementById('sound-screen').style.display = 'none';
+            document.getElementById('screen2').style.display = 'flex';
+        });
+
+        document.getElementById('back-to-main').addEventListener('click', () => {
+            document.getElementById('screen2').style.display = 'none';
+            document.getElementById('sound-screen').style.display = 'flex';
+        });
+
+        // Music List Functionality
+        let musicLinks = [];
+
+        function loadMusicLinks() {
+            try {
+                const data = fs.readFileSync('sounds/music_links.json', 'utf8');
+                musicLinks = JSON.parse(data);
+                renderMusicCards();
+            } catch (err) {
+                console.error('Erro ao carregar music_links.json:', err);
+            }
+        }
+
+        function addMusicLink() {
+            const musicModal = document.getElementById('music-modal');
+            musicModal.style.display = 'flex';
+        }
+
+        function saveMusicLink() {
+            const titleInput = document.getElementById('music-title-input');
+            const urlInput = document.getElementById('music-url-input');
+
+            const title = titleInput.value.trim();
+            const url = urlInput.value.trim();
+
+            if (title === '') {
+                alert('O título não pode estar vazio.');
+                return;
+            }
+
+            if (url === '') {
+                alert('A URL não pode estar vazia.');
+                return;
+            }
+
+            const newMusic = { title, url };
+            musicLinks.push(newMusic);
+            saveMusicLinks();
+            renderMusicCards();
+
+            titleInput.value = '';
+            urlInput.value = '';
+            closeMusicModal();
+            alert('Música adicionada com sucesso!');
+        }
+
+        function closeMusicModal() {
+            document.getElementById('music-modal').style.display = 'none';
+        }
+
+        function renderMusicCards(filter = '') {
+            const list = document.getElementById('music-list');
+            list.innerHTML = '';
+
+            const filtered = musicLinks.filter(music =>
+                music.title.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            filtered.forEach(music => {
+                const card = document.createElement('div');
+                card.className = 'music-card';
+
+                const title = document.createElement('div');
+                title.className = 'music-title';
+                title.textContent = music.title;
+
+                const url = document.createElement('div');
+                url.className = 'music-url';
+                url.textContent = music.url;
+
+                const actions = document.createElement('div');
+                actions.className = 'music-actions';
+
+                const playBtn = document.createElement('button');
+                playBtn.className = 'play-btn';
+                playBtn.textContent = 'Reproduzir';
+                playBtn.onclick = () => playYouTubeVideo(music.url);
+
+                const editBtn = document.createElement('button');
+                editBtn.className = 'edit-music-btn';
+                editBtn.textContent = 'Editar';
+                editBtn.onclick = () => editMusicLink(music);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-music-btn';
+                deleteBtn.textContent = 'Excluir';
+                deleteBtn.onclick = () => deleteMusicLink(music.title);
+
+                actions.appendChild(playBtn);
+                actions.appendChild(editBtn);
+                actions.appendChild(deleteBtn);
+
+                card.appendChild(title);
+                card.appendChild(url);
+                card.appendChild(actions);
+                list.appendChild(card);
+            });
+        }
+
+        function playYouTubeVideo(url) {
+            const videoId = extractYouTubeVideoId(url);
+            if (videoId) {
+                const audioUrl = `https://www.youtube.com/watch?v=${videoId}`;
+                if (currentAudio) {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                }
+                currentAudio = new Audio(audioUrl);
+                currentAudio.volume = volumeSlider.value;
+                currentAudio.play().catch(error => {
+                    alert('Não foi possível reproduzir o áudio: ' + error.message);
+                });
+            } else {
+                alert('URL do YouTube inválida');
+            }
+        }
+
+        function extractYouTubeVideoId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function editMusicLink(music) {
+            const newTitle = prompt('Editar título:', music.title);
+            if (newTitle === null) return;
+
+            const trimmedTitle = newTitle.trim();
+            if (trimmedTitle === '') {
+                alert('O título não pode estar vazio.');
+                return;
+            }
+
+            const newUrl = prompt('Editar URL:', music.url);
+            if (newUrl === null) return;
+
+            const trimmedUrl = newUrl.trim();
+            if (trimmedUrl === '') {
+                alert('A URL não pode estar vazia.');
+                return;
+            }
+
+            const index = musicLinks.findIndex(m => m.title === music.title);
+            if (index !== -1) {
+                musicLinks[index] = { title: trimmedTitle, url: trimmedUrl };
+                saveMusicLinks();
+                renderMusicCards();
+                alert('Música editada com sucesso!');
+            }
+        }
+
+        function deleteMusicLink(title) {
+            if (confirm(`Tem certeza que deseja excluir "${title}"?`)) {
+                musicLinks = musicLinks.filter(music => music.title !== title);
+                saveMusicLinks();
+                renderMusicCards();
+            }
+        }
+
+        function saveMusicLinks() {
+            try {
+                fs.writeFileSync('sounds/music_links.json', JSON.stringify(musicLinks, null, 2));
+            } catch (err) {
+                console.error('Erro ao salvar music_links.json:', err);
+            }
+        }
+
+        document.getElementById('music-search').addEventListener('input', (e) => {
+            renderMusicCards(e.target.value);
+        });
+
+        const addMusicButton = document.getElementById('add-music-button');
+        addMusicButton.addEventListener('click', addMusicLink);
+
+        const closeMusicModalBtn = document.getElementById('close-music-modal');
+        closeMusicModalBtn.addEventListener('click', closeMusicModal);
+
+        const saveMusicBtn = document.getElementById('save-music-btn');
+        saveMusicBtn.addEventListener('click', saveMusicLink);
+
+        document.getElementById('music-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('music-modal')) {
+                closeMusicModal();
+            }
+        });
+
+        loadMusicLinks();
+    </script>
+</body>
+</html>

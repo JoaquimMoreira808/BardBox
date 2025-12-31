@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bard Box - Músicas</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #121112;
+            margin: 0;
+            color: #ffe3ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        ::-webkit-scrollbar {
+            display: none;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px #080708;
+            transition: opacity 0.3s ease;
+        }
+        #music-search {
+            width: 80%;
+            padding: 10px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 25px;
+            outline: none;
+            margin-bottom: 20px;
+            background: #080708;
+            color: #ffe3ff;
+            box-shadow: 0 4px 6px #080708;
+            transition: opacity 0.3s ease;
+            text-align: center;
+        }
+
+        /* Music Cards */
+        .music-card {
+            background: #080708;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: transform 0.3s ease;
+        }
+
+        .music-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .music-title {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            color: #42f5aa;
+        }
+
+        .music-url {
+            font-size: 0.9em;
+            color: #ffe3ff;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+
+        .music-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .play-btn, .edit-music-btn, .delete-music-btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s ease;
+        }
+
+        .play-btn {
+            background: #42f5aa;
+            color: #080708;
+        }
+
+        .edit-music-btn {
+            background: #36ffe1;
+            color: #080708;
+        }
+
+        .delete-music-btn {
+            background: #ff6b7a;
+            color: white;
+        }
+
+        /* Floating Add Button */
+        #add-music-button {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: #121112;
+            border: 2px solid #080708;
+            border-radius: 50%;
+            color: #42f5aa;
+            font-size: 24px;
+            cursor: pointer;
+            transition: transform 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+            z-index: 1000;
+        }
+
+        #add-music-button:hover {
+            background: #42f5aa;
+            color: #080708;
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(66, 245, 170, 0.4);
+        }
+
+        /* Music Modal */
+        #music-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(8, 7, 8, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        #music-card {
+            background: #121112;
+            border: 2px solid #42f5aa;
+            border-radius: 15px;
+            padding: 30px;
+            width: 400px;
+            max-width: 90vw;
+            text-align: center;
+            position: relative;
+        }
+
+        #close-music-modal {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #ffe3ff;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        #music-title-input {
+            width: 80%;
+            padding: 10px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            background: #080708;
+            color: #ffe3ff;
+        }
+
+        #music-url-input {
+            width: 80%;
+            padding: 10px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 5px;
+            background: #080708;
+            color: #ffe3ff;
+        }
+
+        #save-music-btn {
+            background: #42f5aa;
+            color: #080708;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s ease;
+        }
+
+        #save-music-btn:hover {
+            background: #2dc48a;
+        }
+    </style>
+</head>
+<body>
+    <div style="width: 100%; padding: 24px; display: flex; flex-direction: column; align-items: center;">
+        <button id="back-to-main" style="position: absolute; top: 10px; left: 10px; background: #42f5aa; color: #080708; border: none; border-radius: 5px; padding: 5px 10px; cursor: pointer;">Voltar</button>
+        <h1>Músicas do YouTube</h1>
+        <input type="text" id="music-search" placeholder="Buscar músicas...">
+        <div id="music-list" style="width: 100%; max-width: 800px; margin-top: 20px;"></div>
+        <!-- Floating Add Button for Music -->
+        <button id="add-music-button">+</button>
+    </div>
+
+    <!-- Music Modal -->
+    <div id="music-modal">
+        <div id="music-card">
+            <button id="close-music-modal">&times;</button>
+            <h2>Adicionar Música do YouTube</h2>
+            <input type="text" id="music-title-input" placeholder="Título da Música">
+            <input type="text" id="music-url-input" placeholder="URL do YouTube">
+            <button id="save-music-btn">Salvar</button>
+        </div>
+    </div>
+
+    <script>
+        const fs = require('fs');
+        const path = require('path');
+
+        let musicLinks = [];
+
+        function loadMusicLinks() {
+            try {
+                const data = fs.readFileSync('sounds/music_links.json', 'utf8');
+                musicLinks = JSON.parse(data);
+                renderMusicCards();
+            } catch (err) {
+                console.error('Erro ao carregar music_links.json:', err);
+            }
+        }
+
+        function addMusicLink() {
+            const musicModal = document.getElementById('music-modal');
+            musicModal.style.display = 'flex';
+        }
+
+        function saveMusicLink() {
+            const titleInput = document.getElementById('music-title-input');
+            const urlInput = document.getElementById('music-url-input');
+
+            const title = titleInput.value.trim();
+            const url = urlInput.value.trim();
+
+            if (title === '') {
+                alert('O título não pode estar vazio.');
+                return;
+            }
+
+            if (url === '') {
+                alert('A URL não pode estar vazia.');
+                return;
+            }
+
+            const newMusic = { title, url };
+            musicLinks.push(newMusic);
+            saveMusicLinks();
+            renderMusicCards();
+
+            titleInput.value = '';
+            urlInput.value = '';
+            closeMusicModal();
+            alert('Música adicionada com sucesso!');
+        }
+
+        function closeMusicModal() {
+            document.getElementById('music-modal').style.display = 'none';
+        }
+
+        function renderMusicCards(filter = '') {
+            const list = document.getElementById('music-list');
+            list.innerHTML = '';
+
+            const filtered = musicLinks.filter(music =>
+                music.title.toLowerCase().includes(filter.toLowerCase())
+            );
+
+            filtered.forEach(music => {
+                const card = document.createElement('div');
+                card.className = 'music-card';
+
+                const title = document.createElement('div');
+                title.className = 'music-title';
+                title.textContent = music.title;
+
+                const url = document.createElement('div');
+                url.className = 'music-url';
+                url.textContent = music.url;
+
+                const actions = document.createElement('div');
+                actions.className = 'music-actions';
+
+                const playBtn = document.createElement('button');
+                playBtn.className = 'play-btn';
+                playBtn.textContent = 'Reproduzir';
+                playBtn.onclick = () => playYouTubeVideo(music.url);
+
+                const editBtn = document.createElement('button');
+                editBtn.className = 'edit-music-btn';
+                editBtn.textContent = 'Editar';
+                editBtn.onclick = () => editMusicLink(music);
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-music-btn';
+                deleteBtn.textContent = 'Excluir';
+                deleteBtn.onclick = () => deleteMusicLink(music.title);
+
+                actions.appendChild(playBtn);
+                actions.appendChild(editBtn);
+                actions.appendChild(deleteBtn);
+
+                card.appendChild(title);
+                card.appendChild(url);
+                card.appendChild(actions);
+                list.appendChild(card);
+            });
+        }
+
+        function playYouTubeVideo(url) {
+            const videoId = extractYouTubeVideoId(url);
+            if (videoId) {
+                const audioUrl = `https://www.youtube.com/watch?v=${videoId}`;
+                const audio = new Audio(audioUrl);
+                audio.play().catch(error => {
+                    alert('Não foi possível reproduzir o áudio: ' + error.message);
+                });
+            } else {
+                alert('URL do YouTube inválida');
+            }
+        }
+
+        function extractYouTubeVideoId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function editMusicLink(music) {
+            const newTitle = prompt('Editar título:', music.title);
+            if (newTitle === null) return;
+
+            const trimmedTitle = newTitle.trim();
+            if (trimmedTitle === '') {
+                alert('O título não pode estar vazio.');
+                return;
+            }
+
+            const newUrl = prompt('Editar URL:', music.url);
+            if (newUrl === null) return;
+
+            const trimmedUrl = newUrl.trim();
+            if (trimmedUrl === '') {
+                alert('A URL não pode estar vazia.');
+                return;
+            }
+
+            const index = musicLinks.findIndex(m => m.title === music.title);
+            if (index !== -1) {
+                musicLinks[index] = { title: trimmedTitle, url: trimmedUrl };
+                saveMusicLinks();
+                renderMusicCards();
+                alert('Música editada com sucesso!');
+            }
+        }
+
+        function deleteMusicLink(title) {
+            if (confirm(`Tem certeza que deseja excluir "${title}"?`)) {
+                musicLinks = musicLinks.filter(music => music.title !== title);
+                saveMusicLinks();
+                renderMusicCards();
+            }
+        }
+
+        function saveMusicLinks() {
+            try {
+                fs.writeFileSync('sounds/music_links.json', JSON.stringify(musicLinks, null, 2));
+            } catch (err) {
+                console.error('Erro ao salvar music_links.json:', err);
+            }
+        }
+
+        document.getElementById('music-search').addEventListener('input', (e) => {
+            renderMusicCards(e.target.value);
+        });
+
+        const addMusicButton = document.getElementById('add-music-button');
+        addMusicButton.addEventListener('click', addMusicLink);
+
+        const closeMusicModalBtn = document.getElementById('close-music-modal');
+        closeMusicModalBtn.addEventListener('click', closeMusicModal);
+
+        const saveMusicBtn = document.getElementById('save-music-btn');
+        saveMusicBtn.addEventListener('click', saveMusicLink);
+
+        document.getElementById('music-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('music-modal')) {
+                closeMusicModal();
+            }
+        });
+
+        document.getElementById('back-to-main').addEventListener('click', () => {
+            window.location.href = 'index.html';
+        });
+
+        loadMusicLinks();
+    </script>
+</body>
+</html>
